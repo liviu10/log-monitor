@@ -323,7 +323,7 @@ prompt_env_key() {
     local key="$1" label="$2" default_val="$3" current val
     current="$(env_value "$key" || true)"
     [ -z "$current" ] && current="$default_val"
-    read -r -p "  ${label} [${current}]: " val
+    read -r -p "  ${key} — ${label} [${current}]: " val
     val="${val:-$current}"
     set_env_var "$key" "$val"
 }
@@ -339,22 +339,30 @@ configure_env_and_secrets() {
         created_env=true
 
         if [ -t 0 ]; then
-            step "Interactive .env configuration (press Enter to accept default)"
-            prompt_env_key "APP_NAME"             "Application name"                    "LogMonitor"
-            prompt_env_key "APP_URL"              "Public URL (https://...)"            "https://log-monitor.insightdevhub.ro"
-            prompt_env_key "APP_PORT"             "Host loopback port (cloudflared)"    "8082"
-            prompt_env_key "TZ"                   "Timezone"                            "Europe/Bucharest"
-            prompt_env_key "DB_DATABASE"          "Database name"                       "${APP_SLUG}"
-            prompt_env_key "DB_USERNAME"          "Database user"                       "${APP_SLUG}_user"
-            prompt_env_key "ADMIN_EMAIL"          "First admin email"                   "admin@logmonitor.local"
-            prompt_env_key "LOG_SERVER_URL"       "LogMonitor URL (https://...)"        "https://log-monitor.insightdevhub.ro/api/log.php"
-            prompt_env_key "SMTP_HOST"            "SMTP host"                           "smtp.your-mail-provider.com"
-            prompt_env_key "SMTP_PORT"            "SMTP port"                           "587"
-            prompt_env_key "SMTP_USERNAME"        "SMTP username (optional)"            ""
-            prompt_env_key "SMTP_FROM"            "SMTP From address"                   "noreply@log-monitor.insightdevhub.ro"
-            prompt_env_key "BACKUP_DIR"           "Backup directory (optional)"         ""
-            prompt_env_key "BACKUP_AGE_RECIPIENT" "Age public key for backups (age1..)" ""
-            prompt_env_key "BACKUP_RCLONE_REMOTE" "rclone off-site remote (optional)"   ""
+            step "Interactive .env configuration (press Enter to accept [default])"
+
+            printf '\n  --- Application & Networking ---\n'
+            prompt_env_key "APP_NAME"             "Display name in UI and logs"                                               "LogMonitor"
+            prompt_env_key "APP_URL"              "Public HTTPS URL (no trailing slash)"                                      "https://log-monitor.insightdevhub.ro"
+            prompt_env_key "APP_PORT"             "Host loopback port (127.0.0.1:<port> for cloudflared)"                     "8082"
+            prompt_env_key "TZ"                   "IANA timezone for scheduler & logs (e.g. Europe/Bucharest)"                "Europe/Bucharest"
+            prompt_env_key "LOG_SERVER_URL"       "Centralized LogMonitor endpoint (https://...)"                             "https://log-monitor.insightdevhub.ro/api/log.php"
+
+            printf '\n  --- Database & Admin ---\n'
+            prompt_env_key "DB_DATABASE"          "MariaDB database name"                                                     "${APP_SLUG}"
+            prompt_env_key "DB_USERNAME"          "MariaDB application username"                                              "${APP_SLUG}_user"
+            prompt_env_key "ADMIN_EMAIL"          "Initial administrator login email"                                         "admin@logmonitor.local"
+
+            printf '\n  --- SMTP Mail ---\n'
+            prompt_env_key "SMTP_HOST"            "SMTP server hostname"                                                      "smtp.your-mail-provider.com"
+            prompt_env_key "SMTP_PORT"            "SMTP port (587 = STARTTLS, 465 = SMTPS)"                                   "587"
+            prompt_env_key "SMTP_USERNAME"        "SMTP auth username (leave empty to skip SMTP auth)"                        ""
+            prompt_env_key "SMTP_FROM"            "Sender email address (From header)"                                        "noreply@log-monitor.insightdevhub.ro"
+
+            printf '\n  --- Backups (daily systemd timer + pre-deploy) ---\n'
+            prompt_env_key "BACKUP_DIR"           "Local backup directory (leave empty for ~/backups/<slug>)"                 ""
+            prompt_env_key "BACKUP_AGE_RECIPIENT" "Age public key to encrypt backups (age1..., leave empty = unencrypted)"    ""
+            prompt_env_key "BACKUP_RCLONE_REMOTE" "rclone off-site target (e.g. gdrive:backups/log-monitor, empty = local only)" ""
             [ "$(id -u)" -eq 0 ] && [ "$owner" != "root" ] && chown "$owner:$owner" "$APP_DIR/.env"
             ok ".env configured."
         else
