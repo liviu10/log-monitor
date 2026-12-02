@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Enums\LogLevel;
 use PDO;
+use PDOException;
 use PDOStatement;
 use RuntimeException;
 use Throwable;
@@ -39,7 +40,7 @@ class MySQLWrapper
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_PERSISTENT => true,
+        PDO::ATTR_PERSISTENT => false,
     ];
 
     /**
@@ -143,6 +144,35 @@ class MySQLWrapper
     }
 
     /**
+     * Detects dropped/stale MySQL connections (e.g. wait_timeout in long-lived workers).
+     */
+    private function isConnectionLost(Throwable $e): bool
+    {
+        if ($e instanceof PDOException && isset($e->errorInfo[1])) {
+            $driverCode = $e->errorInfo[1];
+            if ((is_int($driverCode) || is_string($driverCode)) && in_array((int) $driverCode, [2002, 2003, 2006, 2013], true)) {
+                return true;
+            }
+        }
+
+        $msg = $e->getMessage();
+        foreach ([
+            'server has gone away',
+            'Lost connection',
+            'Error while sending',
+            'Broken pipe',
+            'Connection reset by peer',
+            'Packets out of order',
+        ] as $needle) {
+            if (stripos($msg, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Executes a secure SQL query and dispatches full technical details via cURL on failure.
      *
      * @param  string  $sql  SQL statement to execute.
@@ -154,6 +184,7 @@ class MySQLWrapper
     public function query(string $sql, array $params = []): PDOStatement
     {
         $conn = $this->getConnection();
+        $inTransaction = $conn->inTransaction();
 
         try {
             $stmt = $conn->prepare($sql);
@@ -161,6 +192,20 @@ class MySQLWrapper
 
             return $stmt;
         } catch (Throwable $e) {
+            if (! $inTransaction && $this->isConnectionLost($e)) {
+                try {
+                    $this->disconnect();
+                    $this->connect();
+                    $retryConn = $this->getConnection();
+                    $stmt = $retryConn->prepare($sql);
+                    $stmt->execute($params);
+
+                    return $stmt;
+                } catch (Throwable $retryException) {
+                    $e = $retryException;
+                }
+            }
+
             $context = [
                 'location' => __METHOD__,
                 'line' => __LINE__,
