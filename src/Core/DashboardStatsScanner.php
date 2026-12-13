@@ -149,6 +149,13 @@ class DashboardStatsScanner
             $this->scanDirectory($dirPath, $summaries, $charts);
         }
 
+        usort($summaries, static function (array $a, array $b): int {
+            $pA = is_numeric($a['priority'] ?? null) ? (int) $a['priority'] : 100;
+            $pB = is_numeric($b['priority'] ?? null) ? (int) $b['priority'] : 100;
+
+            return $pA <=> $pB;
+        });
+
         return [
             'summaries' => $summaries,
             'charts' => $charts,

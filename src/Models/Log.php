@@ -98,6 +98,21 @@ class Log
             $params[] = strtoupper(trim(is_string($rawLevel) ? $rawLevel : ''));
         }
 
+        $rawExcludeLevels = $filters['exclude_levels'] ?? null;
+        if (is_array($rawExcludeLevels) && $rawExcludeLevels !== []) {
+            $cleanExcluded = [];
+            foreach ($rawExcludeLevels as $excluded) {
+                if (is_string($excluded) && trim($excluded) !== '') {
+                    $cleanExcluded[] = strtoupper(trim($excluded));
+                }
+            }
+            if ($cleanExcluded !== []) {
+                $placeholders = implode(', ', array_fill(0, count($cleanExcluded), '?'));
+                $sql .= " AND l.level NOT IN ({$placeholders})";
+                $params = array_merge($params, $cleanExcluded);
+            }
+        }
+
         $rawSearch = $filters['search'] ?? null;
         if ($rawSearch !== null && $rawSearch !== '') {
             $sql .= ' AND MATCH(l.message, l.context) AGAINST(? IN BOOLEAN MODE)';
@@ -159,6 +174,21 @@ class Log
         if ($rawLevel !== null && $rawLevel !== '') {
             $sql .= ' AND l.level = ?';
             $params[] = strtoupper(trim(is_string($rawLevel) ? $rawLevel : ''));
+        }
+
+        $rawExcludeLevels = $filters['exclude_levels'] ?? null;
+        if (is_array($rawExcludeLevels) && $rawExcludeLevels !== []) {
+            $cleanExcluded = [];
+            foreach ($rawExcludeLevels as $excluded) {
+                if (is_string($excluded) && trim($excluded) !== '') {
+                    $cleanExcluded[] = strtoupper(trim($excluded));
+                }
+            }
+            if ($cleanExcluded !== []) {
+                $placeholders = implode(', ', array_fill(0, count($cleanExcluded), '?'));
+                $sql .= " AND l.level NOT IN ({$placeholders})";
+                $params = array_merge($params, $cleanExcluded);
+            }
         }
 
         $rawSearch = $filters['search'] ?? null;
@@ -344,16 +374,12 @@ class Log
 
         return [
             [
-                'title' => __('Total Logs'),
-                'value' => $stats['total'],
-                'icon' => 'fa-solid fa-terminal',
-                'color' => 'primary',
-                'url' => '/admin/logs',
-                'breakdown' => [
-                    __('Critical') => $stats['critical'],
-                    __('Warnings') => $stats['warning'],
-                    __('Info/Notice') => $stats['info'],
-                ],
+                'title' => __('Critical Alerts'),
+                'value' => $stats['critical'],
+                'icon' => 'fa-solid fa-triangle-exclamation',
+                'color' => 'danger',
+                'url' => '/admin/logs?level=ERROR',
+                'priority' => 10,
             ],
             [
                 'title' => __('Success Rate'),
@@ -361,13 +387,19 @@ class Log
                 'icon' => 'fa-solid fa-circle-check',
                 'color' => 'success',
                 'url' => '/admin/logs',
+                'priority' => 20,
             ],
             [
-                'title' => __('Critical Alerts'),
-                'value' => $stats['critical'],
-                'icon' => 'fa-solid fa-triangle-exclamation',
-                'color' => 'danger',
-                'url' => '/admin/logs?level=ERROR',
+                'title' => __('Total Logs'),
+                'value' => $stats['total'],
+                'icon' => 'fa-solid fa-terminal',
+                'color' => 'primary',
+                'url' => '/admin/logs',
+                'priority' => 30,
+                'breakdown' => [
+                    __('Critical') => $stats['critical'],
+                    __('Warnings') => $stats['warning'],
+                ],
             ],
         ];
     }
@@ -379,7 +411,7 @@ class Log
      */
     public static function dashboardChartLogsTrend(): array
     {
-        $periods = TimeSeriesHelper::buildPeriods('logs', 'created_at');
+        $periods = TimeSeriesHelper::buildPeriods('logs', 'created_at', "level NOT IN ('INFO', 'DEBUG')");
         $activePeriod = 'days';
         $periodData = $periods[$activePeriod] ?? $periods['months'];
 

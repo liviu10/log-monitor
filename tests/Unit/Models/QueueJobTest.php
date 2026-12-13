@@ -419,4 +419,27 @@ class QueueJobTest extends TestCase
         $result = QueueJob::purge($cutoffDate);
         self::assertSame(7, $result);
     }
+
+    public function test_dashboard_summary_and_pending_preview(): void
+    {
+        $countStmt = $this->createMock(PDOStatement::class);
+        $countStmt->method('fetchColumn')->willReturn('4');
+
+        $previewStmt = $this->getFetchAllMock([
+            ['id' => 9, 'queue' => 'alerts', 'status' => 'pending', 'payload' => '{"payload":{"data":{"to":"ops@example.com"}}}', 'created_at' => '2026-12-13 09:00:00'],
+        ]);
+
+        $this->dbMock->expects(self::exactly(2))
+            ->method('query')
+            ->willReturnOnConsecutiveCalls($countStmt, $previewStmt);
+
+        $summary = QueueJob::dashboardSummaryNotificationQueue();
+        self::assertSame('Notification Queue Size', $summary['title']);
+        self::assertSame(4, $summary['value']);
+        self::assertSame('/admin/notification-queue', $summary['url']);
+
+        $preview = QueueJob::getPendingPreview(5);
+        self::assertCount(1, $preview);
+        self::assertSame('alerts', $preview[0]['queue']);
+    }
 }

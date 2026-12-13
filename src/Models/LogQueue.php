@@ -291,6 +291,7 @@ class LogQueue
             'icon' => 'fa-solid fa-layer-group',
             'color' => 'warning',
             'url' => '/admin/log-queue',
+            'priority' => 50,
         ];
     }
 }

@@ -114,8 +114,26 @@ class LogTest extends TestCase
 
         $summaries = Log::dashboardSummaryLogs();
         self::assertCount(3, $summaries);
-        self::assertSame(100, $summaries[0]['value']);
+        self::assertSame(10, $summaries[0]['value']);
         self::assertSame('90%', $summaries[1]['value']);
-        self::assertSame(10, $summaries[2]['value']);
+        self::assertSame(100, $summaries[2]['value']);
+        self::assertIsArray($summaries[2]['breakdown'] ?? null);
+        self::assertArrayNotHasKey('Info/Notice', $summaries[2]['breakdown']);
+    }
+
+    public function test_get_paginated_supports_exclude_levels_filter(): void
+    {
+        $stmt = $this->createMock(PDOStatement::class);
+        $stmt->method('fetchAll')->willReturn([]);
+
+        $this->dbMock->expects($this->once())
+            ->method('query')
+            ->with(
+                self::stringContains('AND l.level NOT IN (?, ?)'),
+                ['INFO', 'DEBUG']
+            )
+            ->willReturn($stmt);
+
+        self::assertSame([], $this->model->getPaginated(['exclude_levels' => ['info', 'debug']], 5, 0));
     }
 }

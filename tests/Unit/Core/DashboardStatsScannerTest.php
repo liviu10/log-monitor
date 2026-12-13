@@ -240,9 +240,15 @@ class DashboardStatsScannerTest extends TestCase
 
         $titles = array_map(static fn (array $card): string => is_string($card['title'] ?? null) ? $card['title'] : '', $stats['summaries']);
 
-        self::assertContains('Registered Users', $titles);
-        self::assertContains('Active Apps', $titles);
-        self::assertContains('Total Logs', $titles);
+        self::assertNotContains('Registered Users', $titles);
+        self::assertSame([
+            'Critical Alerts',
+            'Success Rate',
+            'Total Logs',
+            'Active Apps',
+            'Log Queue Size',
+            'Notification Queue Size',
+        ], $titles);
     }
 
     public function test_load_from_cache_handles_expired_cache(): void
@@ -261,7 +267,7 @@ class DashboardStatsScannerTest extends TestCase
         $stats = $scanner->getStats(false);
         $titles = array_map(static fn (array $card): string => is_string($card['title'] ?? null) ? $card['title'] : '', $stats['summaries']);
         self::assertNotContains('Old Cache Item', $titles);
-        self::assertContains('Registered Users', $titles);
+        self::assertContains('Notification Queue Size', $titles);
     }
 
     public function test_load_from_cache_handles_corrupt_or_malformed_json(): void

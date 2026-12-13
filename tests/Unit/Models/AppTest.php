@@ -107,7 +107,13 @@ class AppTest extends TestCase
         $stmtCount = $this->createMock(PDOStatement::class);
         $stmtCount->method('fetch')->willReturn(['total' => 5]);
 
-        $this->dbMock->method('query')->willReturnOnConsecutiveCalls($stmtTop, $stmtCount);
+        $this->dbMock->expects($this->exactly(2))
+            ->method('query')
+            ->with(self::callback(static function (string $sql): bool {
+                return str_contains($sql, 'SELECT COUNT(*) as total FROM apps')
+                    || str_contains($sql, "l.level NOT IN ('INFO', 'DEBUG')");
+            }))
+            ->willReturnOnConsecutiveCalls($stmtTop, $stmtCount);
 
         $top = App::getTopApps(5);
         self::assertCount(1, $top);

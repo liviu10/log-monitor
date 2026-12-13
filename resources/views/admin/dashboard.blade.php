@@ -29,7 +29,6 @@
     $severityCounts = $chartData['severityPie']['data'] ?? [];
     $errorLogsCount = 0;
     $warningLogsCount = 0;
-    $infoLogsCount = 0;
 
     foreach ($severityLabels as $idx => $lvl) {
         $count = (int) ($severityCounts[$idx] ?? 0);
@@ -38,14 +37,11 @@
             $errorLogsCount += $count;
         } elseif ($lvlUpper === 'WARNING') {
             $warningLogsCount += $count;
-        } else {
-            $infoLogsCount += $count;
         }
     }
-    $severityTotal = max(1, $errorLogsCount + $warningLogsCount + $infoLogsCount);
+    $severityTotal = max(1, $errorLogsCount + $warningLogsCount);
     $errorPct = (int) round(($errorLogsCount / $severityTotal) * 100);
     $warningPct = (int) round(($warningLogsCount / $severityTotal) * 100);
-    $infoPct = (int) round(($infoLogsCount / $severityTotal) * 100);
 @endphp
 
 @include('components.page-header', [
@@ -57,7 +53,7 @@
 @if(isset($summaries) && !empty($summaries))
     <div class="row g-3 mb-4">
         @foreach($summaries as $card)
-            <div class="col-12 col-md-6 col-xl-3">
+            <div class="col-12 col-md-6 col-xl-4">
                 @include('components.stat-card', array_merge(['breakdown' => []], $card))
             </div>
         @endforeach
@@ -285,7 +281,7 @@
         </div>
     </div>
 
-    <!-- Right Column: Severity Distribution, Queue Preview, Quick Actions -->
+    <!-- Right Column: Severity Distribution, Queue Previews -->
     <div class="col-lg-4 d-flex flex-column gap-4">
         <div class="card card-custom border-0 shadow-sm rounded-4">
             <div class="card-header bg-transparent border-0 px-4 pt-4">
@@ -310,21 +306,12 @@
                         <div class="progress-bar bg-warning" role="progressbar" style="width: {{ $warningPct }}%" aria-valuenow="{{ $warningPct }}" aria-valuemin="0" aria-valuemax="100"></div>
                     </div>
                 </div>
-                <div>
-                    <div class="d-flex justify-content-between align-items-center mb-1 small text-secondary">
-                        <span class="fw-semibold text-info"><i class="fa-solid fa-circle-info me-1"></i>{{ __('Info / Debug') }}</span>
-                        <span class="font-monospace fw-bold">{{ $infoLogsCount }} ({{ $infoPct }}%)</span>
-                    </div>
-                    <div class="progress bg-secondary bg-opacity-25" style="height: 6px;">
-                        <div class="progress-bar bg-info" role="progressbar" style="width: {{ $infoPct }}%" aria-valuenow="{{ $infoPct }}" aria-valuemin="0" aria-valuemax="100"></div>
-                    </div>
-                </div>
             </div>
         </div>
 
         <div class="card card-custom border-0 shadow-sm rounded-4">
             <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center px-4 pt-4">
-                <h3 class="h6 mb-0 fw-bold text-uppercase">{{ __('Pending Queue Preview') }}</h3>
+                <h3 class="h6 mb-0 fw-bold text-uppercase">{{ __('Pending Log Queue Preview') }}</h3>
                 <a href="/admin/log-queue" class="btn btn-sm btn-link text-info p-0 text-decoration-none">
                     {{ __('View') }} <i class="fa-solid fa-chevron-right ms-1"></i>
                 </a>
@@ -349,27 +336,33 @@
         </div>
 
         <div class="card card-custom border-0 shadow-sm rounded-4">
-            <div class="card-header bg-transparent border-0 px-4 pt-4">
-                <h3 class="h6 mb-0 fw-bold text-uppercase">{{ __('Quick Actions') }}</h3>
+            <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center px-4 pt-4">
+                <h3 class="h6 mb-0 fw-bold text-uppercase">{{ __('Pending Notification Queue Preview') }}</h3>
+                <a href="/admin/notification-queue" class="btn btn-sm btn-link text-info p-0 text-decoration-none">
+                    {{ __('View') }} <i class="fa-solid fa-chevron-right ms-1"></i>
+                </a>
             </div>
             <div class="card-body px-4 pb-4 pt-2 d-flex flex-column gap-2">
-                @if(hasPermission('admin.apps.index'))
-                <a href="/admin/apps" class="btn btn-primary-custom w-100 py-2.5 px-3 rounded-3 d-flex align-items-center justify-content-between fw-bold">
-                    <span class="d-flex align-items-center gap-2"><i class="fa-solid fa-plus-circle"></i><span>{{ __('Register New App') }}</span></span>
-                    <i class="fa-solid fa-chevron-right"></i>
-                </a>
-                @endif
-                @if(hasPermission('admin.logqueue.index'))
-                <a href="/admin/log-queue" class="btn btn-outline-custom w-100 py-2.5 px-3 rounded-3 d-flex align-items-center justify-content-between fw-semibold">
-                    <span class="d-flex align-items-center gap-2"><i class="fa-solid fa-list-check text-warning"></i><span>{{ __('View Active Queue') }}</span></span>
-                    <i class="fa-solid fa-chevron-right text-secondary"></i>
-                </a>
-                @endif
-                @if(hasPermission('admin.logs.index'))
-                <a href="/admin/logs" class="btn btn-outline-custom w-100 py-2.5 px-3 rounded-3 d-flex align-items-center justify-content-between fw-semibold">
-                    <span class="d-flex align-items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-info"></i><span>{{ __('View Logs History') }}</span></span>
-                    <i class="fa-solid fa-chevron-right text-secondary"></i>
-                </a>
+                @foreach(($pendingNotificationQueue ?? []) as $nJob)
+                    @php
+                        $nDecoded = json_decode((string) ($nJob['payload'] ?? ''), true);
+                        $nTarget = is_array($nDecoded) && is_string($nDecoded['payload']['data']['to'] ?? null)
+                            ? $nDecoded['payload']['data']['to']
+                            : (string) ($nJob['queue'] ?? 'default');
+                    @endphp
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-body-tertiary border border-secondary border-opacity-10">
+                        <span class="badge bg-secondary bg-opacity-25 text-body-emphasis font-monospace text-truncate" style="max-width: 160px;" title="{{ $nTarget }}">
+                            {{ $nTarget }}
+                        </span>
+                        <span class="text-secondary font-monospace small">
+                            {{ date('H:i:s', strtotime((string) ($nJob['created_at'] ?? 'now'))) }}
+                        </span>
+                    </div>
+                @endforeach
+                @if(empty($pendingNotificationQueue))
+                    <div class="text-center py-4 text-secondary small">
+                        {{ __('No pending notification jobs in the queue.') }}
+                    </div>
                 @endif
             </div>
         </div>

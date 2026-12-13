@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\MySQLWrapper;
+use PDO;
 use RuntimeException;
 
 /**
@@ -494,5 +495,49 @@ class QueueJob
         );
 
         return $stmt->rowCount();
+    }
+
+    public static function countPending(): int
+    {
+        $db = MySQLWrapper::getInstance();
+        $val = $db->query("SELECT COUNT(*) FROM queue_jobs WHERE status IN ('pending', 'processing')")->fetchColumn();
+
+        return is_numeric($val) ? (int) $val : 0;
+    }
+
+    /**
+     * Returns latest pending or processing notification queue jobs for Dashboard preview.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function getPendingPreview(int $limit = 5): array
+    {
+        $db = MySQLWrapper::getInstance();
+        $sql = "SELECT id, queue, status, payload, created_at
+                FROM queue_jobs
+                WHERE status IN ('pending', 'processing')
+                ORDER BY id DESC
+                LIMIT ".max(1, $limit);
+        $rows = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        /** @var array<int, array<string, mixed>> $rows */
+
+        return $rows;
+    }
+
+    /**
+     * Dashboard summary card for pending notification queue.
+     *
+     * @return array<string, mixed>
+     */
+    public static function dashboardSummaryNotificationQueue(): array
+    {
+        return [
+            'title' => __('Notification Queue Size'),
+            'value' => self::countPending(),
+            'icon' => 'fa-solid fa-envelope-open-text',
+            'color' => 'warning',
+            'url' => '/admin/notification-queue',
+            'priority' => 60,
+        ];
     }
 }

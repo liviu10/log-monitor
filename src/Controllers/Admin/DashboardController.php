@@ -13,6 +13,7 @@ use App\Exceptions\RedirectException;
 use App\Models\App;
 use App\Models\Log;
 use App\Models\LogQueue;
+use App\Models\QueueJob;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -36,9 +37,10 @@ class DashboardController extends BaseController
             }
 
             $logModel = new Log;
-            $latestLogs = $logModel->getPaginated([], 5, 0, 'id', 'DESC');
+            $latestLogs = $logModel->getPaginated(['exclude_levels' => ['INFO', 'DEBUG']], 5, 0, 'id', 'DESC');
             $topApps = App::getTopApps(5);
             $pendingQueue = LogQueue::getPaginated(5, 0, 'id', 'DESC');
+            $pendingNotificationQueue = QueueJob::getPendingPreview(5);
             $chartData = $this->getAnalyticsData('day');
 
             return $this->render('admin.dashboard', [
@@ -49,6 +51,7 @@ class DashboardController extends BaseController
                 'latestLogs' => $latestLogs,
                 'topApps' => $topApps,
                 'pendingQueue' => $pendingQueue,
+                'pendingNotificationQueue' => $pendingNotificationQueue,
                 'chartData' => $chartData,
             ]);
         } catch (Throwable $e) {
@@ -218,6 +221,7 @@ class DashboardController extends BaseController
                 SUM(CASE WHEN level IN ('ERROR', 'CRITICAL', 'EMERGENCY', 'ALERT') THEN 1 ELSE 0 END) as error_count
             FROM logs
             WHERE created_at >= ? AND created_at <= ?
+              AND level NOT IN ('INFO', 'DEBUG')
             GROUP BY slot
             ORDER BY slot ASC
         ";
@@ -239,13 +243,14 @@ class DashboardController extends BaseController
         }
 
         /** @var list<array{level: string, count: int|string}> $sevRows */
-        $sevRows = $db->query('
+        $sevRows = $db->query("
             SELECT level, COUNT(*) as count
             FROM logs
             WHERE created_at >= ? AND created_at <= ?
+              AND level NOT IN ('INFO', 'DEBUG')
             GROUP BY level
             ORDER BY count DESC
-        ', [$startSql, $endSql])->fetchAll(PDO::FETCH_ASSOC);
+        ", [$startSql, $endSql])->fetchAll(PDO::FETCH_ASSOC);
 
         $colorMap = [
             'EMERGENCY' => '#b91c1c',
@@ -254,8 +259,6 @@ class DashboardController extends BaseController
             'ERROR' => '#ef4444',
             'WARNING' => '#f59e0b',
             'NOTICE' => '#10b981',
-            'INFO' => '#06b6d4',
-            'DEBUG' => '#64748b',
         ];
 
         $sevLabels = [];
@@ -269,15 +272,16 @@ class DashboardController extends BaseController
         }
 
         /** @var list<array{app_name: string, log_count: int|string}> $appRows */
-        $appRows = $db->query('
+        $appRows = $db->query("
             SELECT a.name as app_name, COUNT(l.id) as log_count
             FROM logs l
             JOIN apps a ON l.app_id = a.id
             WHERE l.created_at >= ? AND l.created_at <= ?
+              AND l.level NOT IN ('INFO', 'DEBUG')
             GROUP BY a.id, a.name
             ORDER BY log_count DESC
             LIMIT 10
-        ', [$startSql, $endSql])->fetchAll(PDO::FETCH_ASSOC);
+        ", [$startSql, $endSql])->fetchAll(PDO::FETCH_ASSOC);
 
         $appLabels = [];
         $appData = [];

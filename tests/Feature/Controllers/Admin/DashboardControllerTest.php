@@ -68,6 +68,12 @@ class DashboardControllerTest extends TestCase
         self::assertStringContainsString('Telemetry Dashboard', $html);
         self::assertStringContainsString('chartLogVolume', $html);
         self::assertStringContainsString('/assets/vendor/chartjs/chart.umd.min.js', $html);
+        self::assertStringContainsString('Notification Queue Size', $html);
+        self::assertStringContainsString('Pending Log Queue Preview', $html);
+        self::assertStringContainsString('Pending Notification Queue Preview', $html);
+        self::assertStringNotContainsString('>Registered Users<', $html);
+        self::assertStringNotContainsString('>Info / Debug<', $html);
+        self::assertStringNotContainsString('>Quick Actions<', $html);
     }
 
     public function test_index_with_refresh_param_redirects_to_admin(): void
@@ -132,5 +138,19 @@ class DashboardControllerTest extends TestCase
             self::assertIsArray($decoded);
             self::assertSame('month', $decoded['period'] ?? null);
         }
+    }
+
+    public function test_get_analytics_data_excludes_info_and_debug_levels(): void
+    {
+        $stmt = $this->createMock(PDOStatement::class);
+        $stmt->method('fetchAll')->willReturn([]);
+
+        $this->dbMock->expects($this->exactly(3))
+            ->method('query')
+            ->with(self::callback(static fn (string $sql): bool => str_contains($sql, "level NOT IN ('INFO', 'DEBUG')")))
+            ->willReturn($stmt);
+
+        $controller = new DashboardController;
+        $controller->getAnalyticsData('day');
     }
 }

@@ -221,23 +221,6 @@ class UserTest extends TestCase
         self::assertTrue(User::updateUser(20, ['status' => 'active']));
     }
 
-    public function test_dashboard_summary_users_returns_formatted_array_excluding_admins(): void
-    {
-        $stmt = $this->getFetchMock(['total' => '25']);
-
-        $this->dbMock->expects($this->once())
-            ->method('query')
-            ->with("SELECT COUNT(u.id) as total FROM users u JOIN roles r ON u.role_id = r.id WHERE UPPER(r.name) NOT IN ('ADMIN', 'ADMINISTRATOR')")
-            ->willReturn($stmt);
-
-        $result = User::dashboardSummaryUsers();
-        self::assertArrayHasKey('title', $result);
-        self::assertEquals(25, $result['value']);
-        self::assertEquals('fa-solid fa-users', $result['icon']);
-        self::assertEquals('primary', $result['color']);
-        self::assertEquals('/admin/settings/users', $result['url']);
-    }
-
     public function test_dashboard_chart_users_returns_doughnut_dataset_excluding_admins(): void
     {
         $rows = [

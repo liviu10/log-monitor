@@ -196,7 +196,7 @@ class App
     }
 
     /**
-     * Returns top applications by total log count.
+     * Returns top applications by actionable log count (excluding INFO and DEBUG).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -204,12 +204,12 @@ class App
     {
         $db = MySQLWrapper::getInstance();
         $stmt = $db->query(
-            'SELECT a.id, a.name as app_name, COUNT(l.id) as log_count, MAX(l.created_at) as last_logged_at
+            "SELECT a.id, a.name as app_name, COUNT(l.id) as log_count, MAX(l.created_at) as last_logged_at
              FROM apps a
-             LEFT JOIN logs l ON l.app_id = a.id
+             LEFT JOIN logs l ON l.app_id = a.id AND l.level NOT IN ('INFO', 'DEBUG')
              GROUP BY a.id, a.name
              ORDER BY log_count DESC
-             LIMIT '.max(1, $limit)
+             LIMIT ".max(1, $limit)
         );
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         /** @var array<int, array<string, mixed>> $rows */
@@ -234,6 +234,7 @@ class App
             'icon' => 'fa-solid fa-microchip',
             'color' => 'info',
             'url' => '/admin/apps',
+            'priority' => 40,
         ];
     }
 }

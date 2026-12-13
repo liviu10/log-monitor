@@ -132,28 +132,6 @@ class User
     }
 
     /**
-     * Returns summary dashboard card statistics for non-admin users.
-     *
-     * @return array<string, mixed>
-     */
-    public static function dashboardSummaryUsers(): array
-    {
-        $db = MySQLWrapper::getInstance();
-        $stmt = $db->query("SELECT COUNT(u.id) as total FROM users u JOIN roles r ON u.role_id = r.id WHERE UPPER(r.name) NOT IN ('ADMIN', 'ADMINISTRATOR')");
-        $row = $stmt->fetch();
-        $totalRaw = is_array($row) ? ($row['total'] ?? 0) : 0;
-        $total = is_numeric($totalRaw) ? (int) $totalRaw : 0;
-
-        return [
-            'title' => __('Registered Users'),
-            'value' => $total,
-            'icon' => 'fa-solid fa-users',
-            'color' => 'primary',
-            'url' => '/admin/settings/users',
-        ];
-    }
-
-    /**
      * Returns doughnut chart distribution of non-admin users by role.
      *
      * @return array<string, mixed>
