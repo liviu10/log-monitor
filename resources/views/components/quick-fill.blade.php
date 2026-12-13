@@ -8,7 +8,7 @@
     </div>
     <div class="d-flex justify-content-center gap-2 flex-wrap">
         <button type="button"
-                @click="fillCredentials('admin@logmonitor.local', 'admin123')"
+                @click="fillCredentials('liviu.voica.dev@gmail.com', 'admin123')"
                 class="btn btn-sm btn-outline-info rounded-pill px-3 py-1"
                 style="font-size: 0.78rem;">
             <i class="fa-solid fa-user-shield me-1"></i>{{ __('Admin') }}

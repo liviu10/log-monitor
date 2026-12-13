@@ -44,13 +44,13 @@ class InitialDataSeed extends AbstractSeed
         $usersTable = $this->table('users');
         if ($this->isProduction()) {
             $this->seedProductionAdmin($adminRoleId);
-        } elseif (! is_array($this->fetchRow("SELECT 1 FROM users WHERE email = 'admin@logmonitor.local' LIMIT 1"))) {
+        } elseif (! is_array($this->fetchRow("SELECT 1 FROM users WHERE email = 'liviu.voica.dev@gmail.com' LIMIT 1"))) {
             $usersTable->insert([
                 [
                     'role_id' => $adminRoleId,
                     'first_name' => 'Admin',
                     'last_name' => 'LogMonitor',
-                    'email' => 'admin@logmonitor.local',
+                    'email' => 'liviu.voica.dev@gmail.com',
                     'username' => 'admin',
                     'email_verified_at' => date('Y-m-d H:i:s'),
                     'password_hash' => password_hash('admin123', PASSWORD_ARGON2ID),
@@ -164,7 +164,7 @@ class InitialDataSeed extends AbstractSeed
 
         $email = is_string($rawEmail) ? strtolower(trim(trim($rawEmail, "\"'"))) : '';
         if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            $email = 'admin@logmonitor.local';
+            $email = 'liviu.voica.dev@gmail.com';
         }
 
         $password = is_string($rawPassword) ? trim($rawPassword) : '';

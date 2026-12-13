@@ -351,7 +351,7 @@ configure_env_and_secrets() {
             printf '\n  --- Database & Admin ---\n'
             prompt_env_key "DB_DATABASE"          "MariaDB database name"                                                     "${APP_SLUG}"
             prompt_env_key "DB_USERNAME"          "MariaDB application username"                                              "${APP_SLUG}_user"
-            prompt_env_key "ADMIN_EMAIL"          "Initial administrator login email"                                         "admin@logmonitor.local"
+            prompt_env_key "ADMIN_EMAIL"          "Initial administrator login email"                                         "liviu.voica.dev@gmail.com"
 
             printf '\n  --- SMTP Mail ---\n'
             prompt_env_key "SMTP_HOST"            "SMTP server hostname"                                                      "smtp.your-mail-provider.com"
@@ -384,7 +384,7 @@ configure_env_and_secrets() {
     if [ -t 0 ]; then
         if ! $created_env && [ ! -f "$STATE_DIR/current_commit" ]; then
             if [ -z "$(env_value ADMIN_EMAIL || true)" ]; then
-                prompt_env_key "ADMIN_EMAIL" "First admin email" "admin@logmonitor.local"
+                prompt_env_key "ADMIN_EMAIL" "First admin email" "liviu.voica.dev@gmail.com"
             fi
             local current_log_url
             current_log_url="$(env_value LOG_SERVER_URL || true)"

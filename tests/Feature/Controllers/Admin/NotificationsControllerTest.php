@@ -35,7 +35,7 @@ class NotificationsControllerTest extends TestCase
 
         SessionManager::set('auth.user', [
             'id' => 1,
-            'email' => 'admin@logmonitor.local',
+            'email' => 'liviu.voica.dev@gmail.com',
             'role_name' => 'ADMIN',
             'role_id' => 1,
         ]);

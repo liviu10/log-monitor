@@ -28,7 +28,7 @@ class DashboardControllerTest extends TestCase
         parent::setUp();
         $this->originalSession = $_SESSION ?? [];
         $_SESSION = [
-            'auth.user' => ['id' => 1, 'email' => 'admin@logmonitor.local', 'role_name' => 'ADMIN', 'role_id' => 1],
+            'auth.user' => ['id' => 1, 'email' => 'liviu.voica.dev@gmail.com', 'role_name' => 'ADMIN', 'role_id' => 1],
         ];
         $_GET = [];
 

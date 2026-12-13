@@ -511,7 +511,7 @@ cmd_reset() {
     echo -e "\n${BOLD}[3/3] Starting stack (migrations + seeders run in the app entrypoint)...${NC}"
     "${compose[@]}" up -d
     wait_for_healthz
-    echo -e "   Demo login: ${BOLD}admin@logmonitor.local / admin123${NC}"
+    echo -e "   Demo login: ${BOLD}liviu.voica.dev@gmail.com / admin123${NC}"
 }
 
 cmd="${1:-help}"
